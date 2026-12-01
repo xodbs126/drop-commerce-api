@@ -1,6 +1,7 @@
 package com.xodbs126.dropcommerce.purchaseorder.controller;
 
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.service.PurchaseOrderService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,5 +31,15 @@ public class PurchaseOrderController {
         PurchaseOrderResponseDto responseDto = purchaseOrderService.createOrder(dropId, appUserId, requestDto);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
+    }
+
+    @PostMapping("/orders/{orderId}/payment")
+    public ResponseEntity<PurchaseOrderPaymentResponseDto> payOrder(HttpServletRequest request,
+                                                                    @PathVariable Long orderId) {
+        Long appUserId = (Long) request.getSession(false).getAttribute(SESSION_KEY_APP_USER_ID);
+
+        PurchaseOrderPaymentResponseDto responseDto = purchaseOrderService.payOrder(appUserId, orderId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(responseDto);
     }
 }

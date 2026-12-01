@@ -2,6 +2,8 @@
 package com.xodbs126.dropcommerce.purchaseorder.entity;
 
 import com.xodbs126.dropcommerce.productdrop.entity.ProductDrop;
+import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderErrorCode;
+import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -50,5 +52,18 @@ public class PurchaseOrder {
 
         this.createdAt = createdAt;
         this.paymentExpiresAt = createdAt.plus(PAYMENT_TIMEOUT);
+    }
+
+    public void isValidPayment(LocalDateTime now) {
+        if (this.getStatus() != OrderStatus.PAYMENT_PENDING) {
+            throw new PurchaseOrderException(PurchaseOrderErrorCode.ORDER_NOT_PAYABLE);
+        }
+        if (now.isAfter(this.getPaymentExpiresAt())) {
+            throw new PurchaseOrderException(PurchaseOrderErrorCode.PAYMENT_EXPIRED);
+        }
+    }
+
+    public void changeStatusComplete() {
+        this.status = OrderStatus.COMPLETED;
     }
 }
