@@ -1,7 +1,7 @@
 package com.xodbs126.dropcommerce.purchaseorder.controller;
 
-import com.xodbs126.dropcommerce.purchaseorder.dto.PurchaseOrderRequestDto;
-import com.xodbs126.dropcommerce.purchaseorder.dto.PurchaseOrderResponseDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.service.PurchaseOrderService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
