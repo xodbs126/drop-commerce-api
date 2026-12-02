@@ -54,7 +54,7 @@ public class PurchaseOrder {
         this.paymentExpiresAt = createdAt.plus(PAYMENT_TIMEOUT);
     }
 
-    public void isValidPayment(LocalDateTime now) {
+    public void validatePayable(LocalDateTime now) {
         if (this.getStatus() != OrderStatus.PAYMENT_PENDING) {
             throw new PurchaseOrderException(PurchaseOrderErrorCode.ORDER_NOT_PAYABLE);
         }
