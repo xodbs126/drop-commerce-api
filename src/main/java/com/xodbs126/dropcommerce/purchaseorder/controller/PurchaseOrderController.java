@@ -1,6 +1,8 @@
 package com.xodbs126.dropcommerce.purchaseorder.controller;
 
+import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderListRequestDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderListResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.service.PurchaseOrderService;
@@ -9,6 +11,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,5 +45,13 @@ public class PurchaseOrderController {
         PurchaseOrderPaymentResponseDto responseDto = purchaseOrderService.payOrder(appUserId, orderId);
 
         return ResponseEntity.status(HttpStatus.OK).body(responseDto);
+    }
+
+    @GetMapping("/users/me/orders")
+    public ResponseEntity<PurchaseOrderListResponseDto> getOrdersList(HttpServletRequest request, @ModelAttribute @Valid PurchaseOrderListRequestDto requestDto) {
+        Long appUserId = (Long) request.getSession(false).getAttribute(SESSION_KEY_APP_USER_ID);
+        PurchaseOrderListResponseDto dto = purchaseOrderService.getMyPurchaseOrder(appUserId, requestDto);
+
+        return ResponseEntity.status(HttpStatus.OK).body(dto);
     }
 }
