@@ -1,4 +1,4 @@
-package com.xodbs126.dropcommerce.purchaseorder.dto;
+package com.xodbs126.dropcommerce.purchaseorder.dto.response;
 
 import java.time.LocalDateTime;
 

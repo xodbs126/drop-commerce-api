@@ -1,14 +1,20 @@
 package com.xodbs126.dropcommerce.purchaseorder.service;
 
+import com.xodbs126.dropcommerce.payment.PaymentGateway;
+import com.xodbs126.dropcommerce.payment.exception.PaymentErrorCode;
+import com.xodbs126.dropcommerce.payment.exception.PaymentException;
 import com.xodbs126.dropcommerce.productdrop.entity.DropPhase;
 import com.xodbs126.dropcommerce.productdrop.entity.ProductDrop;
 import com.xodbs126.dropcommerce.productdrop.exception.ProductDropErrorCode;
 import com.xodbs126.dropcommerce.productdrop.exception.ProductDropException;
 import com.xodbs126.dropcommerce.productdrop.repository.ProductDropRepository;
-import com.xodbs126.dropcommerce.purchaseorder.dto.PurchaseOrderRequestDto;
-import com.xodbs126.dropcommerce.purchaseorder.dto.PurchaseOrderResponseDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.entity.OrderStatus;
 import com.xodbs126.dropcommerce.purchaseorder.entity.PurchaseOrder;
+import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderErrorCode;
+import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderException;
 import com.xodbs126.dropcommerce.purchaseorder.repository.PurchaseOrderRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +30,7 @@ public class PurchaseOrderService {
 
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final ProductDropRepository productDropRepository;
+    private final PaymentGateway paymentGateway;
     private final Clock clock;
 
     public PurchaseOrderResponseDto createOrder(Long dropId, Long appUserId, PurchaseOrderRequestDto requestDto) {
@@ -39,6 +46,22 @@ public class PurchaseOrderService {
         productDrop.decreaseRemainingQuantity(requestDto.quantity(), cumulativeAmount);
         PurchaseOrder savedPurchaseOrder = purchaseOrderRepository.save(new PurchaseOrder(appUserId, productDrop, requestDto.quantity(), now));
         return new PurchaseOrderResponseDto(savedPurchaseOrder.getId(), savedPurchaseOrder.getPaymentExpiresAt());
+    }
+
+    public PurchaseOrderPaymentResponseDto payOrder(Long appUserId, Long orderId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        PurchaseOrder purchaseOrder = purchaseOrderRepository.findByAppUserIdAndId(appUserId, orderId).orElseThrow(() -> new PurchaseOrderException(PurchaseOrderErrorCode.ORDER_NOT_FOUND));
+
+        purchaseOrder.validatePayable(now);
+
+        long totalPrice = (long) purchaseOrder.getQuantity() * purchaseOrder.getUnitPrice();
+
+        if (!paymentGateway.pay(totalPrice)) {
+            throw new PaymentException(PaymentErrorCode.PAYMENT_FAILED);
+        }
+        purchaseOrder.changeStatusComplete();
+
+        return new PurchaseOrderPaymentResponseDto(purchaseOrder.getId());
     }
 
 }

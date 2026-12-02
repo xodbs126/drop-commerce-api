@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Long> {
 
@@ -18,4 +20,6 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     long sumQuantityByAppUserIdAndProductDrop(@Param("appUserId") Long appUserId,
                                               @Param("productDrop") ProductDrop productDrop,
                                               @Param("orderStatus") OrderStatus orderStatus);
+
+    Optional<PurchaseOrder> findByAppUserIdAndId(Long appUserId, Long orderId);
 }
