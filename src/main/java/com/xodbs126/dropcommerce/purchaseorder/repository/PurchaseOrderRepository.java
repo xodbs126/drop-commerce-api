@@ -3,6 +3,8 @@ package com.xodbs126.dropcommerce.purchaseorder.repository;
 import com.xodbs126.dropcommerce.productdrop.entity.ProductDrop;
 import com.xodbs126.dropcommerce.purchaseorder.entity.OrderStatus;
 import com.xodbs126.dropcommerce.purchaseorder.entity.PurchaseOrder;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -22,4 +24,6 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
                                               @Param("orderStatus") OrderStatus orderStatus);
 
     Optional<PurchaseOrder> findByAppUserIdAndId(Long appUserId, Long orderId);
+
+    Slice<PurchaseOrder> findByAppUserId(Long appUserId, Pageable pageable);
 }

@@ -34,6 +34,9 @@ public class PurchaseOrder {
 
     private int unitPrice;
 
+    @Column(nullable = false, length = 150)
+    private String productName;
+
     @Enumerated(EnumType.STRING)
     private OrderStatus status;
 
@@ -48,6 +51,7 @@ public class PurchaseOrder {
         this.quantity = quantity;
 
         this.unitPrice = productDrop.getProduct().getPrice();
+        this.productName = productDrop.getProduct().getName();
         this.status = OrderStatus.PAYMENT_PENDING;
 
         this.createdAt = createdAt;

@@ -8,8 +8,10 @@ import com.xodbs126.dropcommerce.productdrop.entity.ProductDrop;
 import com.xodbs126.dropcommerce.productdrop.exception.ProductDropErrorCode;
 import com.xodbs126.dropcommerce.productdrop.exception.ProductDropException;
 import com.xodbs126.dropcommerce.productdrop.repository.ProductDropRepository;
-import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderListRequestDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderListResponseDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.entity.OrderStatus;
 import com.xodbs126.dropcommerce.purchaseorder.entity.PurchaseOrder;
@@ -17,6 +19,10 @@ import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderErrorCode;
 import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderException;
 import com.xodbs126.dropcommerce.purchaseorder.repository.PurchaseOrderRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,4 +70,12 @@ public class PurchaseOrderService {
         return new PurchaseOrderPaymentResponseDto(purchaseOrder.getId());
     }
 
+    @Transactional(readOnly = true)
+    public PurchaseOrderListResponseDto getMyPurchaseOrder(Long appUserId, PurchaseOrderListRequestDto requestDto) {
+        Pageable pageable = PageRequest.of(requestDto.page(), requestDto.size(), Sort.by("id").descending());
+
+        Slice<PurchaseOrder> purchaseOrders = purchaseOrderRepository.findByAppUserId(appUserId, pageable);
+
+        return new PurchaseOrderListResponseDto(purchaseOrders);
+    }
 }
