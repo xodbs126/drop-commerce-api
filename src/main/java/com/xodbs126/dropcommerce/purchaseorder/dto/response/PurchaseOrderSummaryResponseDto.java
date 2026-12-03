@@ -10,7 +10,7 @@ public record PurchaseOrderSummaryResponseDto(Long orderId, Long dropId, String 
                                               LocalDateTime paymentExpiresAt, LocalDateTime createdAt) {
     public PurchaseOrderSummaryResponseDto(PurchaseOrder purchaseOrder) {
         this(
-                purchaseOrder.getId(), purchaseOrder.getProductDrop().getId(), purchaseOrder.getProductDrop().getProduct().getName(),
+                purchaseOrder.getId(), purchaseOrder.getProductDrop().getId(), purchaseOrder.getProductName(),
                 purchaseOrder.getQuantity(), purchaseOrder.getUnitPrice(), purchaseOrder.getQuantity()*purchaseOrder.getUnitPrice(),
                 purchaseOrder.getStatus(), purchaseOrder.getPaymentExpiresAt(), purchaseOrder.getCreatedAt()
         );
