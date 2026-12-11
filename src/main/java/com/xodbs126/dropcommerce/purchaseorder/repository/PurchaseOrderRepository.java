@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Long> {
+public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Long>, PurchaseOrderRepositoryCustom {
 
     @Query("SELECT COALESCE(SUM(o.quantity), 0L) FROM PurchaseOrder o " +
             "WHERE o.appUserId = :appUserId " +
