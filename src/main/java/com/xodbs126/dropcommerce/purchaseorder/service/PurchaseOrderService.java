@@ -10,6 +10,7 @@ import com.xodbs126.dropcommerce.productdrop.exception.ProductDropException;
 import com.xodbs126.dropcommerce.productdrop.repository.ProductDropRepository;
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderListRequestDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseStoreOrderListRequestDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderListResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
@@ -18,6 +19,9 @@ import com.xodbs126.dropcommerce.purchaseorder.entity.PurchaseOrder;
 import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderErrorCode;
 import com.xodbs126.dropcommerce.purchaseorder.exception.PurchaseOrderException;
 import com.xodbs126.dropcommerce.purchaseorder.repository.PurchaseOrderRepository;
+import com.xodbs126.dropcommerce.purchaseorder.repository.PurchaseOrderSearchCondition;
+import com.xodbs126.dropcommerce.store.entity.Store;
+import com.xodbs126.dropcommerce.store.service.StoreService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -34,6 +38,7 @@ import java.time.LocalDateTime;
 @Transactional
 public class PurchaseOrderService {
 
+    private final StoreService storeService;
     private final PurchaseOrderRepository purchaseOrderRepository;
     private final ProductDropRepository productDropRepository;
     private final PaymentGateway paymentGateway;
@@ -77,5 +82,15 @@ public class PurchaseOrderService {
         Slice<PurchaseOrder> purchaseOrders = purchaseOrderRepository.findByAppUserId(appUserId, pageable);
 
         return new PurchaseOrderListResponseDto(purchaseOrders);
+    }
+
+    @Transactional(readOnly = true)
+    public PurchaseOrderListResponseDto getStoreOrders(Long appUserId, PurchaseStoreOrderListRequestDto requestDto) {
+        Store store = storeService.findByAppUserId(appUserId);
+        Pageable pageable = PageRequest.of(requestDto.page(), requestDto.size());
+        PurchaseOrderSearchCondition condition = new PurchaseOrderSearchCondition(requestDto.orderId());
+        Slice<PurchaseOrder> orders = purchaseOrderRepository.search(store, condition, pageable);
+
+        return new PurchaseOrderListResponseDto(orders);
     }
 }

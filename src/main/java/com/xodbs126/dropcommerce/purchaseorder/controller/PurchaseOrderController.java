@@ -2,6 +2,7 @@ package com.xodbs126.dropcommerce.purchaseorder.controller;
 
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderListRequestDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseOrderRequestDto;
+import com.xodbs126.dropcommerce.purchaseorder.dto.request.PurchaseStoreOrderListRequestDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderListResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderPaymentResponseDto;
 import com.xodbs126.dropcommerce.purchaseorder.dto.response.PurchaseOrderResponseDto;
@@ -51,6 +52,15 @@ public class PurchaseOrderController {
     public ResponseEntity<PurchaseOrderListResponseDto> getOrdersList(HttpServletRequest request, @ModelAttribute @Valid PurchaseOrderListRequestDto requestDto) {
         Long appUserId = (Long) request.getSession(false).getAttribute(SESSION_KEY_APP_USER_ID);
         PurchaseOrderListResponseDto dto = purchaseOrderService.getMyPurchaseOrder(appUserId, requestDto);
+
+        return ResponseEntity.status(HttpStatus.OK).body(dto);
+    }
+
+    @GetMapping("/stores/me/orders")
+    public ResponseEntity<PurchaseOrderListResponseDto> getStoreOrders(HttpServletRequest request,
+                                                                       @ModelAttribute @Valid PurchaseStoreOrderListRequestDto requestDto) {
+        Long appUserId = (Long) request.getSession(false).getAttribute(SESSION_KEY_APP_USER_ID);
+        PurchaseOrderListResponseDto dto = purchaseOrderService.getStoreOrders(appUserId, requestDto);
 
         return ResponseEntity.status(HttpStatus.OK).body(dto);
     }
