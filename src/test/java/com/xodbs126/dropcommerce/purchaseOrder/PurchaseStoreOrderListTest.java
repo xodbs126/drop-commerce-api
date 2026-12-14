@@ -197,7 +197,7 @@ public class PurchaseStoreOrderListTest extends IntegrationTest {
         Store store = saveStore(seller, "storeA");
         ProductDrop drop = saveApprovedDrop(saveProduct(store, 1), now);
 
-        // id 순서와 주문 시각 순서를 일부러 어긋나게 저장한다. order1과 order4는 주문 시각이 같다.
+        // 주문 시각을 id 순서와 일부러 어긋나게 저장해도, 결과는 id 내림차순이어야 한다 (명세서 F-45).
         PurchaseOrder order1 = saveOrder(buyer, drop, now.minusMinutes(1));
         PurchaseOrder order2 = saveOrder(buyer, drop, now.minusMinutes(3));
         PurchaseOrder order3 = saveOrder(buyer, drop, now.minusMinutes(2));
@@ -213,9 +213,9 @@ public class PurchaseStoreOrderListTest extends IntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.size()").value(4))
                 .andExpect(jsonPath("$.content[0].orderId").value(order4.getId()))
-                .andExpect(jsonPath("$.content[1].orderId").value(order1.getId()))
-                .andExpect(jsonPath("$.content[2].orderId").value(order3.getId()))
-                .andExpect(jsonPath("$.content[3].orderId").value(order2.getId()));
+                .andExpect(jsonPath("$.content[1].orderId").value(order3.getId()))
+                .andExpect(jsonPath("$.content[2].orderId").value(order2.getId()))
+                .andExpect(jsonPath("$.content[3].orderId").value(order1.getId()));
     }
 
     @Test

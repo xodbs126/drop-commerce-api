@@ -1,6 +1,5 @@
 package com.xodbs126.dropcommerce.purchaseorder.repository;
 
-import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.xodbs126.dropcommerce.purchaseorder.entity.PurchaseOrder;
@@ -30,7 +29,7 @@ public class PurchaseOrderRepositoryImpl implements PurchaseOrderRepositoryCusto
                 .join(product.store, QStore.store)
                 .where(QStore.store.eq(store),
                         orderIdCondition(condition.orderId()))
-                .orderBy(new OrderSpecifier<?>[]{purchaseOrder.createdAt.desc(), purchaseOrder.id.desc()})
+                .orderBy(purchaseOrder.id.desc())
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize() + 1)
                 .fetch();
