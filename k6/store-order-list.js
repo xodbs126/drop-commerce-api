@@ -63,8 +63,9 @@ export const options = {
         },
     },
     // 로그인 요청은 빼고 목록 요청(type:list)만 판정
+    // 목표는 명세서 4장 F-45 (12/15): p95 0.5초 미만, 에러율 1% 미만
     thresholds: {
-        'http_req_duration{scenario:measure,type:list}': ['p(95)<200'],
+        'http_req_duration{scenario:measure,type:list}': ['p(95)<500'],
         'http_req_failed{scenario:measure,type:list}': ['rate<0.01'],
         'http_reqs{scenario:measure,type:list}': ['count>0'],
         // 빈 목록을 재지 않게 (더미를 안 넣었거나 페이지가 범위를 넘으면 실패)
