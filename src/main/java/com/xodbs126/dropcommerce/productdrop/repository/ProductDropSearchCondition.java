@@ -9,6 +9,8 @@ public record ProductDropSearchCondition(
         String keyword,
         ProductCategory category,
         DropPhase phase,
-        LocalDateTime now
+        LocalDateTime now,
+        LocalDateTime cursorStartAt,
+        Long cursorId
 ) {
 }

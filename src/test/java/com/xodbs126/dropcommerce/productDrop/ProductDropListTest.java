@@ -12,6 +12,8 @@ import com.xodbs126.dropcommerce.store.entity.Store;
 import com.xodbs126.dropcommerce.store.repository.StoreRepository;
 import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -946,6 +948,183 @@ public class ProductDropListTest extends IntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
                 .andExpect(jsonPath("$.errors[?(@.field == 'sort')].reason", hasItem("INVALID_FORMAT")));
+    }
+
+    @Test
+    public void getProductDropListWithEndedFirstPageReturnsNextCursor() throws Exception {
+        //given
+        LocalDateTime now = LocalDateTime.now(clock);
+        AppUser savedUser = saveUser("testuser123");
+        Store savedStore = saveStore(savedUser, "testStore1");
+        Product savedProduct1 = saveProduct(savedStore, 1);
+        Product savedProduct2 = saveProduct(savedStore, 2);
+        Product savedProduct3 = saveProduct(savedStore, 3);
+
+        ProductDrop savedDrop1 = saveDrop(savedProduct1, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop2 = saveDrop(savedProduct2, now.minusMinutes(120), now.minusMinutes(5));
+        ProductDrop savedDrop3 = saveDrop(savedProduct3, now.minusMinutes(180), now.minusMinutes(5));
+        approve(savedDrop1, now);
+        approve(savedDrop2, now);
+        approve(savedDrop3, now);
+
+        //when
+        mockMvc.perform(get("/drops")
+                        .param("phase", "ENDED")
+                        .param("size", "2"))
+                .andDo(print())
+                //then
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].productName", contains("testProduct1", "testProduct2")))
+                .andExpect(jsonPath("$.hasNext").value(true))
+                .andExpect(jsonPath("$.nextCursorStartAt").value("2026-11-19T09:00:00"))
+                .andExpect(jsonPath("$.nextCursorId").value(savedDrop2.getId()));
+    }
+
+    @Test
+    public void getProductDropListWithEndedCursorWhenSameStartAtOnBoundary() throws Exception {
+        //given
+        LocalDateTime now = LocalDateTime.now(clock);
+        AppUser savedUser = saveUser("testuser123");
+        Store savedStore = saveStore(savedUser, "testStore1");
+        Product savedProduct1 = saveProduct(savedStore, 1);
+        Product savedProduct2 = saveProduct(savedStore, 2);
+        Product savedProduct3 = saveProduct(savedStore, 3);
+        Product savedProduct4 = saveProduct(savedStore, 4);
+        Product savedProduct5 = saveProduct(savedStore, 5);
+
+        ProductDrop savedDrop1 = saveDrop(savedProduct1, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop2 = saveDrop(savedProduct2, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop3 = saveDrop(savedProduct3, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop4 = saveDrop(savedProduct4, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop5 = saveDrop(savedProduct5, now.minusMinutes(120), now.minusMinutes(5));
+        approve(savedDrop1, now);
+        approve(savedDrop2, now);
+        approve(savedDrop3, now);
+        approve(savedDrop4, now);
+        approve(savedDrop5, now);
+
+        //when
+        mockMvc.perform(get("/drops")
+                        .param("phase", "ENDED")
+                        .param("size", "3")
+                        .param("cursorStartAt", "2026-11-19T10:00:00")
+                        .param("cursorId", String.valueOf(savedDrop3.getId())))
+                .andDo(print())
+                //then
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].productName", contains("testProduct4", "testProduct5")));
+    }
+
+    @Test
+    public void getProductDropListWithEndedCursorLastPage() throws Exception {
+        //given
+        LocalDateTime now = LocalDateTime.now(clock);
+        AppUser savedUser = saveUser("testuser123");
+        Store savedStore = saveStore(savedUser, "testStore1");
+        Product savedProduct1 = saveProduct(savedStore, 1);
+        Product savedProduct2 = saveProduct(savedStore, 2);
+
+        ProductDrop savedDrop1 = saveDrop(savedProduct1, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop2 = saveDrop(savedProduct2, now.minusMinutes(120), now.minusMinutes(5));
+        approve(savedDrop1, now);
+        approve(savedDrop2, now);
+
+        //when
+        mockMvc.perform(get("/drops")
+                        .param("phase", "ENDED")
+                        .param("cursorStartAt", "2026-11-19T10:00:00")
+                        .param("cursorId", String.valueOf(savedDrop1.getId())))
+                .andDo(print())
+                //then
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].productName", contains("testProduct2")))
+                .andExpect(jsonPath("$.hasNext").value(false))
+                .andExpect(jsonPath("$.nextCursorStartAt").value(nullValue()))
+                .andExpect(jsonPath("$.nextCursorId").value(nullValue()));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "phase=ENDED&cursorId=1",
+            "phase=ENDED&cursorStartAt=2026-11-19T10:00:00",
+            "phase=ONGOING&cursorStartAt=2026-11-19T10:00:00&cursorId=1",
+            "cursorStartAt=2026-11-19T10:00:00&cursorId=1",
+            "phase=ENDED&sort=price,asc&cursorStartAt=2026-11-19T10:00:00&cursorId=1",
+            "phase=ENDED&sort=startAt,asc&cursorStartAt=2026-11-19T10:00:00&cursorId=1"
+    })
+    public void getProductDropListWithInvalidCursor(String query) throws Exception {
+        //when
+        mockMvc.perform(get("/drops?" + query))
+                .andDo(print())
+                //then
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    public void getProductDropListWithEndedPageWithoutCursor() throws Exception {
+        //when
+        mockMvc.perform(get("/drops")
+                        .param("phase", "ENDED")
+                        .param("page", "5"))
+                .andDo(print())
+                //then
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"));
+    }
+
+    @Test
+    public void getProductDropListWithEndedPageZeroWithoutCursor() throws Exception {
+        //given
+        LocalDateTime now = LocalDateTime.now(clock);
+        AppUser savedUser = saveUser("testuser123");
+        Store savedStore = saveStore(savedUser, "testStore1");
+        Product savedProduct1 = saveProduct(savedStore, 1);
+
+        ProductDrop savedDrop1 = saveDrop(savedProduct1, now.minusMinutes(60), now.minusMinutes(5));
+        approve(savedDrop1, now);
+
+        //when
+        mockMvc.perform(get("/drops")
+                        .param("phase", "ENDED")
+                        .param("page", "0"))
+                .andDo(print())
+                //then
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].productName", contains("testProduct1")));
+    }
+
+    @Test
+    public void getProductDropListWithEndedOrderByPriceAndPage() throws Exception {
+        //given
+        LocalDateTime now = LocalDateTime.now(clock);
+        AppUser savedUser = saveUser("testuser123");
+        Store savedStore = saveStore(savedUser, "testStore1");
+        Product savedProduct1 = saveProduct(savedStore, 1);
+        Product savedProduct2 = saveProduct(savedStore, 2);
+        Product savedProduct3 = saveProduct(savedStore, 3);
+
+        ProductDrop savedDrop1 = saveDrop(savedProduct1, now.minusMinutes(60), now.minusMinutes(5));
+        ProductDrop savedDrop2 = saveDrop(savedProduct2, now.minusMinutes(120), now.minusMinutes(5));
+        ProductDrop savedDrop3 = saveDrop(savedProduct3, now.minusMinutes(180), now.minusMinutes(5));
+        approve(savedDrop1, now);
+        approve(savedDrop2, now);
+        approve(savedDrop3, now);
+
+        //when
+        mockMvc.perform(get("/drops")
+                        .param("phase", "ENDED")
+                        .param("sort", "price,asc")
+                        .param("page", "1")
+                        .param("size", "2"))
+                .andDo(print())
+                //then
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].productName", contains("testProduct3")));
+    }
+
+    private void approve(ProductDrop savedDrop, LocalDateTime now) {
+        jdbcTemplate.update("UPDATE product_drop SET approved_at = ?, status = ? WHERE id = ?", now, "APPROVED", savedDrop.getId());
     }
 
     private @NonNull ProductDrop saveDrop(Product savedProduct, LocalDateTime now) {

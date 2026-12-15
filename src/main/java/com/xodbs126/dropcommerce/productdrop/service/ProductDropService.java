@@ -1,5 +1,7 @@
 package com.xodbs126.dropcommerce.productdrop.service;
 
+import com.xodbs126.dropcommerce.global.exception.GlobalException;
+import com.xodbs126.dropcommerce.global.exception.errorcode.CommonErrorCode;
 import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropSearchRequestDto;
 import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropDetailResponseDto;
 import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropListResponseDto;
@@ -43,11 +45,34 @@ public class ProductDropService {
     public ProductDropListResponseDto getProductDropList(ProductDropSearchRequestDto requestDto) {
         LocalDateTime now = LocalDateTime.now(clock);
         ProductDropSort productDropSort = toSort(requestDto.sort(), requestDto.phase());
-        Pageable pageable = PageRequest.of(requestDto.page(), requestDto.size());
-        ProductDropSearchCondition condition = new ProductDropSearchCondition(requestDto.keyword(), requestDto.category(), requestDto.phase(), now);
+        boolean cursorPaging = isCursorPaging(requestDto.phase(), productDropSort);
+        validateCursor(requestDto, cursorPaging);
+
+        int page = cursorPaging ? 0 : requestDto.page();
+        Pageable pageable = PageRequest.of(page, requestDto.size());
+        ProductDropSearchCondition condition = new ProductDropSearchCondition(requestDto.keyword(), requestDto.category(), requestDto.phase(), now,
+                requestDto.cursorStartAt(), requestDto.cursorId());
         Slice<ProductDrop> productDropList = productDropRepository.search(condition, productDropSort, pageable);
 
-        return new ProductDropListResponseDto(productDropList, now);
+        return new ProductDropListResponseDto(productDropList, now, cursorPaging);
+    }
+
+    private boolean isCursorPaging(DropPhase phase, ProductDropSort sort) {
+        return phase == DropPhase.ENDED
+                && sort.field() == DropSortField.START_AT
+                && sort.direction() == Sort.Direction.DESC;
+    }
+
+    private void validateCursor(ProductDropSearchRequestDto requestDto, boolean cursorPaging) {
+        boolean hasCursor = requestDto.cursorId() != null;
+
+        if (!cursorPaging && hasCursor) {
+            throw new GlobalException(CommonErrorCode.INVALID_INPUT);
+        }
+
+        if (cursorPaging && !hasCursor && requestDto.page() > 0) {
+            throw new GlobalException(CommonErrorCode.INVALID_INPUT);
+        }
     }
 
     private ProductDropSort toSort(String sort, DropPhase phase) {

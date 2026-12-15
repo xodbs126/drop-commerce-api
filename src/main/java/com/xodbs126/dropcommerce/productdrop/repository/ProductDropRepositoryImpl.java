@@ -34,7 +34,8 @@ public class ProductDropRepositoryImpl implements ProductDropRepositoryCustom {
                 .where(product.deletedAt.isNull(),
                         phaseCondition(condition.phase(), condition.now()),
                         categoryCondition(condition.category()),
-                        keywordCondition(condition.keyword()))
+                        keywordCondition(condition.keyword()),
+                        cursorCondition(condition.cursorStartAt(), condition.cursorId()))
                 .orderBy(sortCondition(sort))
                 .offset(pageable.getOffset())
                 .limit(pageable.getPageSize() + 1)
@@ -66,6 +67,12 @@ public class ProductDropRepositoryImpl implements ProductDropRepositoryCustom {
         return product.name.contains(keyword)
                 .or(product.description.contains(keyword))
                 .or(store.name.contains(keyword));
+    }
+
+    private BooleanExpression cursorCondition(LocalDateTime cursorStartAt, Long cursorId) {
+        if (cursorStartAt == null) return null;
+        return productDrop.startAt.lt(cursorStartAt)
+                .or(productDrop.startAt.eq(cursorStartAt).and(productDrop.id.gt(cursorId)));
     }
 
     private BooleanExpression categoryCondition(ProductCategory category) {
