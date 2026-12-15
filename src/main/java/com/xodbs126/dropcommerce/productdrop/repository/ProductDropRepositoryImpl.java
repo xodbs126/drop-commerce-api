@@ -3,6 +3,7 @@ package com.xodbs126.dropcommerce.productdrop.repository;
 import com.querydsl.core.types.OrderSpecifier;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.ComparableExpressionBase;
+import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import com.xodbs126.dropcommerce.product.entity.ProductCategory;
 import com.xodbs126.dropcommerce.productdrop.entity.DropPhase;
@@ -28,9 +29,14 @@ public class ProductDropRepositoryImpl implements ProductDropRepositoryCustom {
 
     @Override
     public Slice<ProductDrop> search(ProductDropSearchCondition condition, ProductDropSort sort, Pageable pageable) {
-        List<ProductDrop> content = jpaQueryFactory.selectFrom(productDrop)
-                .join(productDrop.product, product)
-                .join(product.store, store)
+        JPAQuery<ProductDrop> query = jpaQueryFactory.selectFrom(productDrop)
+                .join(productDrop.product, product);
+
+        if (StringUtils.hasText(condition.keyword())) {
+            query.join(product.store, store);
+        }
+
+        List<ProductDrop> content = query
                 .where(product.deletedAt.isNull(),
                         phaseCondition(condition.phase(), condition.now()),
                         categoryCondition(condition.category()),
