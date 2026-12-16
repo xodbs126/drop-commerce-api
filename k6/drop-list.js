@@ -12,6 +12,8 @@ const QUERIES = {
     'ongoing': '/drops?phase=ONGOING',                  // 162행
     'ended-first': '/drops?phase=ENDED',                // 56,415행, 첫 페이지
     'ended-deep': '/drops?phase=ENDED&page=2000',       // 같은 조건, offset 40,000 (마지막은 2820)
+    // ended-deep과 같은 위치를 커서로: 40,000번째 행 (start_at, id), 12/14 기준으로 조회한 값
+    'ended-deep-cursor': '/drops?phase=ENDED&cursorStartAt=2024-09-01T13:44:00&cursorId=16925',
     'keyword': `/drops?keyword=${encodeURIComponent('한정')}`, // 74행, LIKE '%한정%'
 };
 
