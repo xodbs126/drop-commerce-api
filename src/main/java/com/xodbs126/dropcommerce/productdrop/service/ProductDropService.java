@@ -1,8 +1,16 @@
 package com.xodbs126.dropcommerce.productdrop.service;
 
+import com.xodbs126.dropcommerce.global.exception.GlobalException;
+import com.xodbs126.dropcommerce.global.exception.errorcode.CommonErrorCode;
+import com.xodbs126.dropcommerce.product.entity.Product;
+import com.xodbs126.dropcommerce.product.exception.ProductErrorCode;
+import com.xodbs126.dropcommerce.product.exception.ProductException;
+import com.xodbs126.dropcommerce.product.repository.ProductRepository;
+import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropRegisterRequestDto;
 import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropSearchRequestDto;
 import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropDetailResponseDto;
 import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropListResponseDto;
+import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropRegisterResponseDto;
 import com.xodbs126.dropcommerce.productdrop.entity.DropPhase;
 import com.xodbs126.dropcommerce.productdrop.entity.ProductDrop;
 import com.xodbs126.dropcommerce.productdrop.exception.ProductDropException;
@@ -10,6 +18,10 @@ import com.xodbs126.dropcommerce.productdrop.repository.DropSortField;
 import com.xodbs126.dropcommerce.productdrop.repository.ProductDropRepository;
 import com.xodbs126.dropcommerce.productdrop.repository.ProductDropSearchCondition;
 import com.xodbs126.dropcommerce.productdrop.repository.ProductDropSort;
+import com.xodbs126.dropcommerce.store.entity.Store;
+import com.xodbs126.dropcommerce.store.exception.StoreErrorCode;
+import com.xodbs126.dropcommerce.store.exception.StoreException;
+import com.xodbs126.dropcommerce.store.repository.StoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +40,8 @@ import static com.xodbs126.dropcommerce.productdrop.exception.ProductDropErrorCo
 @Transactional
 public class ProductDropService {
 
+    private final StoreRepository storeRepository;
+    private final ProductRepository productRepository;
     private final ProductDropRepository productDropRepository;
     private final Clock clock;
 
@@ -60,5 +74,28 @@ public class ProductDropService {
         DropSortField field = DropSortField.from(split[0]);
         Sort.Direction direction = split[1].equals("asc") ? Sort.Direction.ASC : Sort.Direction.DESC;
         return new ProductDropSort(field, direction);
+    }
+
+    public ProductDropRegisterResponseDto registerProductDrop(Long appUserId, ProductDropRegisterRequestDto requestDto) {
+        Store targetStore = storeRepository.findStoreByOwnerAppUserId(appUserId).orElseThrow(() -> new StoreException(StoreErrorCode.STORE_NOT_FOUND));
+        Product targetProduct = productRepository.findByIdAndStoreAndDeletedAtIsNull(requestDto.productId(), targetStore).orElseThrow(() -> new ProductException(ProductErrorCode.PRODUCT_NOT_FOUND));
+        validateRegisterRequest(requestDto, LocalDateTime.now(clock));
+
+        if (targetProduct.getStock() < requestDto.limitedQuantity()) {
+            throw new ProductException(ProductErrorCode.STOCK_INSUFFICIENT);
+        }
+        ProductDrop savedDrop = productDropRepository.save(new ProductDrop(targetProduct, requestDto.limitedQuantity(), requestDto.maxQuantityPerUser(), requestDto.startAt(), requestDto.endAt()));
+
+        return new ProductDropRegisterResponseDto(savedDrop.getId(), savedDrop.getStatus());
+    }
+
+    private void validateRegisterRequest(ProductDropRegisterRequestDto requestDto, LocalDateTime now) {
+        boolean startNotBeforeEnd = !requestDto.startAt().isBefore(requestDto.endAt());
+        boolean startAlreadyPassed = requestDto.startAt().isBefore(now);
+        boolean perUserLimitOverLimited = requestDto.maxQuantityPerUser() > requestDto.limitedQuantity();
+
+        if (startNotBeforeEnd || startAlreadyPassed || perUserLimitOverLimited) {
+            throw new GlobalException(CommonErrorCode.INVALID_INPUT);
+        }
     }
 }
