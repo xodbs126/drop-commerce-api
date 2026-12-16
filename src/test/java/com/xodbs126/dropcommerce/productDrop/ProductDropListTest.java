@@ -1050,7 +1050,9 @@ public class ProductDropListTest extends IntegrationTest {
             "phase=ONGOING&cursorStartAt=2026-11-19T10:00:00&cursorId=1",
             "cursorStartAt=2026-11-19T10:00:00&cursorId=1",
             "phase=ENDED&sort=price,asc&cursorStartAt=2026-11-19T10:00:00&cursorId=1",
-            "phase=ENDED&sort=startAt,asc&cursorStartAt=2026-11-19T10:00:00&cursorId=1"
+            "phase=ENDED&sort=startAt,asc&cursorStartAt=2026-11-19T10:00:00&cursorId=1",
+            "phase=ONGOING&sort=startAt,desc&cursorStartAt=2026-11-19T10:00:00&cursorId=1",
+            "sort=startAt,desc&cursorStartAt=2026-11-19T10:00:00&cursorId=1"
     })
     public void getProductDropListWithInvalidCursor(String query) throws Exception {
         //when
