@@ -8,9 +8,7 @@ import com.xodbs126.dropcommerce.product.exception.ProductException;
 import com.xodbs126.dropcommerce.product.repository.ProductRepository;
 import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropRegisterRequestDto;
 import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropSearchRequestDto;
-import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropDetailResponseDto;
-import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropListResponseDto;
-import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropRegisterResponseDto;
+import com.xodbs126.dropcommerce.productdrop.dto.response.*;
 import com.xodbs126.dropcommerce.productdrop.entity.DropPhase;
 import com.xodbs126.dropcommerce.productdrop.entity.ProductDrop;
 import com.xodbs126.dropcommerce.productdrop.exception.ProductDropException;
@@ -97,5 +95,24 @@ public class ProductDropService {
         if (startNotBeforeEnd || startAlreadyPassed || perUserLimitOverLimited) {
             throw new GlobalException(CommonErrorCode.INVALID_INPUT);
         }
+    }
+
+    @Transactional
+    public ApproveProductDropResponseDto approveProductDrop(Long dropId) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        ProductDrop targetDrop = productDropRepository.findById(dropId).orElseThrow(() -> new ProductDropException(DROP_NOT_FOUND));
+
+        targetDrop.approve(now);
+
+        return new ApproveProductDropResponseDto(targetDrop.getId(), targetDrop.getApprovedAt());
+    }
+
+    @Transactional
+    public RejectProductDropResponseDto rejectProductDrop(Long dropId) {
+        ProductDrop targetDrop = productDropRepository.findById(dropId).orElseThrow(() -> new ProductDropException(DROP_NOT_FOUND));
+
+        targetDrop.reject();
+
+        return new RejectProductDropResponseDto(targetDrop.getId());
     }
 }

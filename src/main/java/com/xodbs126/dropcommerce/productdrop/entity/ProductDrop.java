@@ -78,4 +78,23 @@ public class ProductDrop {
         }
         this.remainingQuantity -= amount;
     }
+
+    public void approve(LocalDateTime now) {
+        if (this.status != DropStatus.PENDING) {
+            throw new ProductDropException(ProductDropErrorCode.DROP_ALREADY_PROCESSED);
+        }
+        if (!now.isBefore(this.startAt)) {
+            throw new ProductDropException(ProductDropErrorCode.DROP_ALREADY_STARTED);
+        }
+        this.product.reserve(this.limitedQuantity);
+        this.approvedAt = now;
+        this.status = DropStatus.APPROVED;
+    }
+
+    public void reject() {
+        if (this.status != DropStatus.PENDING) {
+            throw new ProductDropException(ProductDropErrorCode.DROP_ALREADY_PROCESSED);
+        }
+        this.status = DropStatus.REJECTED;
+    }
 }

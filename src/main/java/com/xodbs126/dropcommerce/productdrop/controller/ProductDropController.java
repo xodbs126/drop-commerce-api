@@ -2,9 +2,7 @@ package com.xodbs126.dropcommerce.productdrop.controller;
 
 import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropRegisterRequestDto;
 import com.xodbs126.dropcommerce.productdrop.dto.request.ProductDropSearchRequestDto;
-import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropDetailResponseDto;
-import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropListResponseDto;
-import com.xodbs126.dropcommerce.productdrop.dto.response.ProductDropRegisterResponseDto;
+import com.xodbs126.dropcommerce.productdrop.dto.response.*;
 import com.xodbs126.dropcommerce.productdrop.service.ProductDropService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -47,5 +45,21 @@ public class ProductDropController {
         ProductDropRegisterResponseDto responseDto = productDropService.registerProductDrop(appUserId, requestDto);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(responseDto);
+    }
+
+    @PostMapping("/admin/drops/{dropId}/approval")
+    public ResponseEntity<ApproveProductDropResponseDto> approveProductDrop(@PathVariable Long dropId) {
+
+        ApproveProductDropResponseDto responseDto = productDropService.approveProductDrop(dropId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(responseDto);
+    }
+
+    @PostMapping("/admin/drops/{dropId}/rejection")
+    public ResponseEntity<RejectProductDropResponseDto> rejectProductDrop(@PathVariable Long dropId) {
+
+        RejectProductDropResponseDto responseDto = productDropService.rejectProductDrop(dropId);
+
+        return ResponseEntity.status(HttpStatus.OK).body(responseDto);
     }
 }

@@ -51,4 +51,11 @@ public class Product {
         }
         this.stock += delta;
     }
+
+    public void reserve(int quantity) {
+        if (stock < quantity) {
+            throw new ProductException(ProductErrorCode.STOCK_INSUFFICIENT);
+        }
+        this.stock -= quantity;
+    }
 }
